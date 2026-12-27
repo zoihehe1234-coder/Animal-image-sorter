@@ -1,0 +1,264 @@
+{
+  "name": "Animal Sorter Agent (MCP)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Animal Image Sorter",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Photo",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Message"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "26db06d1-3303-4bb6-90a4-4c0a96b495d3",
+      "name": "Upload Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "1b7318af-34d8-40fd-8e40-17e2b890165e"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://andale-temporary-anything-childhood.trycloudflare.com/upload",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "Photo"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c98e6daa-4e65-473b-a252-724cd016c667",
+      "name": "Upload Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=image_id: {{ $json.image_id }}\nUser: {{ $('Upload Form').item.json.Message || 'Sort this image' }}",
+        "options": {
+          "systemMessage": "You are an image sorting assistant. Call classify_image with the given image_id. Report the category and confidence returned by the tool; never guess. Use get_stats when asked about counts. Reply in the user's language."
+        }
+      },
+      "id": "dd257856-dcc6-49bf-9541-2b7f839d62f4",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        496,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Result",
+        "completionMessage": "={{ $json.output }}",
+        "options": {}
+      },
+      "id": "2784bbeb-4a40-4153-998f-a5dde557dff7",
+      "name": "Show Result",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        864,
+        0
+      ],
+      "webhookId": "0dcf5979-f8e1-4f70-a6ba-35f31388b8e4"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "f1b646ce-fac5-41fd-97c0-d6c9f4039ec0",
+      "name": "Gemini Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        448,
+        224
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "kAY92umvE2AeXg2k",
+          "name": "Google Gemini account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://projevctai.app.n8n.cloud/mcp/animal-tools",
+        "options": {}
+      },
+      "id": "1c3d1f0e-af54-4928-8e23-91c195f53aef",
+      "name": "MCP Client",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [
+        640,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "path": "animal-tools"
+      },
+      "id": "82cb3422-497c-4ba9-8ef4-14aa638ab63f",
+      "name": "MCP Server",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2,
+      "position": [
+        304,
+        496
+      ],
+      "webhookId": "4cde652b-e2c3-4e90-a160-51fd4957ba6d"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Classifies an uploaded image by image_id and sorts it",
+        "method": "POST",
+        "url": "= https://andale-temporary-anything-childhood.trycloudflare.com/classify/{{ $fromAI('image_id', 'ID of the uploaded image', 'string') }}\n",
+        "options": {}
+      },
+      "id": "9b767ac7-b3ad-46bb-bcc5-984dfa594d95",
+      "name": "classify_image",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        208,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Returns number of images in each category folder",
+        "url": "=https://andale-temporary-anything-childhood.trycloudflare.com/stats",
+        "options": {}
+      },
+      "id": "64f1b21b-c3f6-4c7e-a7c7-3d8550e8fa2e",
+      "name": "get_stats",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        464,
+        720
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Upload Image": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "classify_image": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_stats": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Form": {
+      "main": [
+        [
+          {
+            "node": "Upload Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3b58c159-739a-40d0-8d39-83a74068ab07",
+  "meta": {
+    "instanceId": "bd088af7284f8b823f2f01e1712267b8d6b7e270b17c1bf3a17745b49418c652"
+  },
+  "nodeGroups": [],
+  "id": "Bxf1VycsMkaXfIk4",
+  "tags": []
+}
